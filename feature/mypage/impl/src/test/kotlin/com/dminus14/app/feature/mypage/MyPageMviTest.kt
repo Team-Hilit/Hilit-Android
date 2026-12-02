@@ -120,6 +120,36 @@ class MyPageMviTest {
         }
 
     @Test
+    fun `접수된 포트폴리오 삭제에 성공하면 개요 조회가 실패해도 다시 업로드할 수 있다`() =
+        runTest {
+            val repository =
+                TestPortfolioRepository(
+                    status = PortfolioStatus.PROCESSING,
+                    overviewResult = Result.failure(IllegalStateException("개요 조회 실패")),
+                )
+            val context =
+                TestContext(
+                    this,
+                    MyPageState(
+                        portfolioId = "accepted",
+                        portfolioState =
+                            MyPagePortfolioState.Uploading(
+                                "synthetic.pdf",
+                                portfolioId = "accepted",
+                            ),
+                    ),
+                )
+            val handler = createHandler(context, repository)
+
+            handler.cancelUpload()
+            runCurrent()
+
+            assertEquals(1, repository.deleteCalls)
+            assertEquals(MyPagePortfolioState.Empty, context.state.value.portfolioState)
+            assertTrue(context.state.value.canUploadPortfolio)
+        }
+
+    @Test
     fun `취소된 이전 파일 읽기 결과는 새 선택을 덮지 않고 임시 파일을 지운다`() =
         runTest {
             val oldResult = CompletableDeferred<Unit>()
@@ -195,17 +225,19 @@ class MyPageMviTest {
 
     private class TestPortfolioRepository(
         private val statusGate: CompletableDeferred<Unit>? = null,
+        private val status: PortfolioStatus = PortfolioStatus.READY,
+        private val overviewResult: Result<PortfolioOverview> =
+            Result.success(PortfolioOverview(null, true, null, true, null)),
     ) : PortfolioRepository {
         var statusCalls = 0
         var deleteCalls = 0
 
-        override suspend fun getPortfolioOverview(): PortfolioOverview =
-            PortfolioOverview(null, true, null, true, null)
+        override suspend fun getPortfolioOverview(): PortfolioOverview = overviewResult.getOrThrow()
 
         override suspend fun getPortfolioStatus(portfolioId: String): PortfolioUploadResult {
             statusCalls += 1
             statusGate?.await()
-            return PortfolioUploadResult(portfolioId, PortfolioStatus.READY, null)
+            return PortfolioUploadResult(portfolioId, status, null)
         }
 
         override suspend fun uploadPortfolio(

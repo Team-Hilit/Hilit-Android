@@ -199,7 +199,8 @@ internal class MyPagePortfolioHandler(
             uploadJob = null
             pendingTempFile?.delete()
             pendingTempFile = null
-            revertUpload()
+            context.dispatch(MyPageMutation.UploadReverted)
+            context.launch { refreshOverviewSilently() }
             return
         }
 
@@ -239,18 +240,14 @@ internal class MyPagePortfolioHandler(
                     pollingJob = null
                     context.dispatch(MyPageMutation.SubmissionFinished)
                     if (deleteError == null) {
-                        revertUpload()
+                        context.dispatch(MyPageMutation.PortfolioDeleted)
+                        refreshOverviewSilently()
                     } else {
                         context.handleMyPageError(deleteError)
                     }
                 }
             }
         }
-    }
-
-    private fun revertUpload() {
-        context.dispatch(MyPageMutation.UploadReverted)
-        context.launch { refreshOverviewSilently() }
     }
 
     fun requestPortfolioDelete() {
