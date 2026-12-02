@@ -48,7 +48,6 @@ internal fun MyPagePortfolioSection(
     onUploadFailureInfoClick: () -> Unit,
     onUploadFailureTooltipDismiss: () -> Unit,
     onPortfolioDeleteClick: () -> Unit,
-    onPortfolioReuploadClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LaunchedEffect(isUploadFailureTooltipVisible) {
@@ -77,7 +76,6 @@ internal fun MyPagePortfolioSection(
                 UploadedPortfolioCard(
                     portfolio = portfolioState.portfolio,
                     onDeleteClick = onPortfolioDeleteClick,
-                    onReuploadClick = onPortfolioReuploadClick,
                 )
             }
 
@@ -158,7 +156,6 @@ internal fun MyPagePortfolioSection(
 private fun UploadedPortfolioCard(
     portfolio: MyPagePortfolioUiModel,
     onDeleteClick: () -> Unit,
-    onReuploadClick: () -> Unit,
 ) {
     Row(
         modifier =
@@ -166,7 +163,6 @@ private fun UploadedPortfolioCard(
                 .fillMaxWidth()
                 .background(HilitTheme.colors.hilitWhite)
                 .border(1.5.dp, HilitTheme.colors.gray100)
-                .clickable(role = Role.Button, onClick = onReuploadClick)
                 .padding(14.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
@@ -251,7 +247,6 @@ private fun MyPagePortfolioSectionPreview() {
             onUploadFailureInfoClick = {},
             onUploadFailureTooltipDismiss = {},
             onPortfolioDeleteClick = {},
-            onPortfolioReuploadClick = {},
             modifier = Modifier.padding(20.dp),
         )
     }
@@ -270,7 +265,6 @@ private fun MyPagePortfolioSectionEmptyPreview() {
             onUploadFailureInfoClick = {},
             onUploadFailureTooltipDismiss = {},
             onPortfolioDeleteClick = {},
-            onPortfolioReuploadClick = {},
             modifier = Modifier.padding(20.dp),
         )
     }
@@ -297,7 +291,6 @@ private fun MyPagePortfolioSectionSuccessPreview() {
             onUploadFailureInfoClick = {},
             onUploadFailureTooltipDismiss = {},
             onPortfolioDeleteClick = {},
-            onPortfolioReuploadClick = {},
             modifier = Modifier.padding(20.dp),
         )
     }
@@ -320,7 +313,6 @@ private fun MyPagePortfolioSectionUploadingBeforeAcceptedPreview() {
             onUploadFailureInfoClick = {},
             onUploadFailureTooltipDismiss = {},
             onPortfolioDeleteClick = {},
-            onPortfolioReuploadClick = {},
             modifier = Modifier.padding(20.dp),
         )
     }
@@ -344,7 +336,6 @@ private fun MyPagePortfolioSectionUploadingAfterAcceptedPreview() {
             onUploadFailureInfoClick = {},
             onUploadFailureTooltipDismiss = {},
             onPortfolioDeleteClick = {},
-            onPortfolioReuploadClick = {},
             modifier = Modifier.padding(20.dp),
         )
     }
@@ -363,7 +354,6 @@ private fun MyPagePortfolioSectionCompletedPreview() {
             onUploadFailureInfoClick = {},
             onUploadFailureTooltipDismiss = {},
             onPortfolioDeleteClick = {},
-            onPortfolioReuploadClick = {},
             modifier = Modifier.padding(20.dp),
         )
     }
@@ -381,7 +371,6 @@ private fun UploadedPortfolioCardPreview() {
                     fileSize = "2.4MB",
                 ),
             onDeleteClick = {},
-            onReuploadClick = {},
         )
     }
 }

@@ -49,7 +49,6 @@ internal sealed interface MyPageMutation {
 
     data class UploadStarted(
         val fileName: String,
-        val previousPortfolio: MyPagePortfolioUiModel?,
     ) : Upload
 
     data class UploadAccepted(
@@ -80,9 +79,7 @@ internal sealed interface MyPageMutation {
         val portfolioId: String,
     ) : Processing
 
-    data class UploadReverted(
-        val previousPortfolio: MyPagePortfolioUiModel?,
-    ) : Processing
+    data object UploadReverted : Processing
 
     data object ModalClosed : Modal
 
@@ -196,7 +193,6 @@ internal object MyPageReducer : MviReducer<MyPageState, MyPageMutation> {
                         portfolioState =
                             MyPagePortfolioState.Uploading(
                                 fileName = mutation.fileName,
-                                previousPortfolio = mutation.previousPortfolio,
                             ),
                     )
                 }
@@ -260,12 +256,8 @@ internal object MyPageReducer : MviReducer<MyPageState, MyPageMutation> {
                     )
                 }
 
-                is MyPageMutation.UploadReverted -> {
-                    copy(
-                        portfolioState =
-                            mutation.previousPortfolio?.let(MyPagePortfolioState::Uploaded)
-                                ?: MyPagePortfolioState.Empty,
-                    )
+                MyPageMutation.UploadReverted -> {
+                    copy(portfolioState = MyPagePortfolioState.Empty)
                 }
 
                 MyPageMutation.PortfolioDeleted -> {

@@ -87,7 +87,7 @@ internal fun MyPageModal(
                     textAlign = TextAlign.Center,
                 )
                 content.notice?.let { notice ->
-                    ModalNotice(notice = notice, isError = content.isErrorNotice)
+                    ModalNotice(notice)
                 }
             }
 
@@ -103,50 +103,26 @@ internal fun MyPageModal(
 }
 
 @Composable
-private fun ModalNotice(
-    notice: String,
-    isError: Boolean,
-) {
-    val (bgColor, borderColor, textColor) =
-        if (isError) {
-            Triple(
-                HilitTheme.colors.error200,
-                HilitTheme.colors.error300,
-                HilitTheme.colors.error500,
-            )
-        } else {
-            Triple(
-                HilitTheme.colors.gray50,
-                HilitTheme.colors.gray100,
-                HilitTheme.colors.gray700,
-            )
-        }
-    val iconTint =
-        if (isError) {
-            HilitTheme.colors.error500
-        } else {
-            HilitTheme.colors.gray200
-        }
-
+private fun ModalNotice(notice: String) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier =
             Modifier
                 .fillMaxWidth()
-                .background(bgColor)
-                .border(1.dp, borderColor)
+                .background(HilitTheme.colors.gray50)
+                .border(1.dp, HilitTheme.colors.gray100)
                 .padding(12.dp),
     ) {
         HilitIcon(
             asset = HilitIconAsset.Info,
             contentDescription = "안내",
-            tint = iconTint,
+            tint = HilitTheme.colors.gray200,
         )
         Text(
             text = notice,
             style = HilitTheme.typography.body6,
-            color = textColor,
+            color = HilitTheme.colors.gray700,
         )
     }
 }
@@ -183,22 +159,12 @@ private data class ModalContent(
     val title: String,
     val message: String,
     val notice: String? = null,
-    val isErrorNotice: Boolean = false,
     val dismissText: String = "취소",
     val confirmText: String? = null,
 )
 
 private fun MyPageModalType.content(count: Int?): ModalContent =
     when (this) {
-        MyPageModalType.PortfolioReupload -> {
-            ModalContent(
-                title = "포트폴리오를\n새로 업로드하시겠어요?",
-                message = "한 달에 한 번만 포트폴리오를\n새로 업로드할 수 있어요.",
-                notice = "이번 달 남은 기회 ${count ?: 0}번",
-                confirmText = "확인",
-            )
-        }
-
         MyPageModalType.PortfolioDelete -> {
             ModalContent(
                 title = "포트폴리오를 삭제하시겠어요?",
@@ -212,16 +178,6 @@ private fun MyPageModalType.content(count: Int?): ModalContent =
             ModalContent(
                 title = "포트폴리오를 삭제할 수 없어요",
                 message = "현재 면접이 진행되고 있어요.\n면접이 끝나면 다시 삭제를 시도해주세요.",
-                dismissText = "확인",
-            )
-        }
-
-        MyPageModalType.PortfolioReuploadUnavailable -> {
-            ModalContent(
-                title = "포트폴리오를\n새로 업로드할 수 없어요.",
-                message = "한 달에 한 번만 포트폴리오를 업로드할 수 있어요.",
-                notice = "이번 달 남은 기회 ${count ?: 0}번",
-                isErrorNotice = true,
                 dismissText = "확인",
             )
         }
@@ -258,16 +214,6 @@ private fun MyPageModalType.content(count: Int?): ModalContent =
 
 @Preview(showBackground = true)
 @Composable
-private fun MyPagePortfolioModalPreview() {
-    HilitTheme {
-        Box(modifier = Modifier.fillMaxSize()) {
-            MyPageModal(type = MyPageModalType.PortfolioReupload, onConfirm = {}, onClose = {})
-        }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
 private fun MyPagePortfolioDeleteModalPreview() {
     HilitTheme {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -283,20 +229,6 @@ private fun MyPageDeleteUnavailableModalPreview() {
         Box(modifier = Modifier.fillMaxSize()) {
             MyPageModal(
                 type = MyPageModalType.PortfolioDeleteUnavailable,
-                onConfirm = {},
-                onClose = {},
-            )
-        }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun MyPageReuploadUnavailableModalPreview() {
-    HilitTheme {
-        Box(modifier = Modifier.fillMaxSize()) {
-            MyPageModal(
-                type = MyPageModalType.PortfolioReuploadUnavailable,
                 onConfirm = {},
                 onClose = {},
             )

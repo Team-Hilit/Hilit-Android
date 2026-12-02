@@ -172,11 +172,6 @@ fun MyPageContent(
                             MyPageIntent.Portfolio.ClickPortfolioDelete,
                         )
                     },
-                    onPortfolioReuploadClick = {
-                        onIntent(
-                            MyPageIntent.Portfolio.ClickPortfolioReupload,
-                        )
-                    },
                 )
                 MyPageReportSection(
                     reports = state.reports,
@@ -224,12 +219,6 @@ private fun MyPageModals(
         else -> {
             val count =
                 when (modalType) {
-                    MyPageModalType.PortfolioReupload,
-                    MyPageModalType.PortfolioReuploadUnavailable,
-                    -> {
-                        if (state.isPortfolioReplaceAvailable) 1 else 0
-                    }
-
                     MyPageModalType.PortfolioDelete,
                     MyPageModalType.PortfolioDeleteUnavailable,
                     -> {

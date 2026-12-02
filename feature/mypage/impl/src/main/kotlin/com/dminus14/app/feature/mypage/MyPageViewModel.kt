@@ -76,8 +76,16 @@ class MyPageViewModel
 
         private fun onPortfolioIntent(intent: MyPageIntent.Portfolio) {
             when (intent) {
-                MyPageIntent.Portfolio.ClickUpload, MyPageIntent.Portfolio.ClickUploadRetry -> {
-                    context.sendEffect(MyPageEffect.PortfolioSelectionRequested)
+                MyPageIntent.Portfolio.ClickUpload -> {
+                    if (state.value.canUploadPortfolio) {
+                        context.sendEffect(MyPageEffect.PortfolioSelectionRequested)
+                    }
+                }
+
+                MyPageIntent.Portfolio.ClickUploadRetry -> {
+                    if (state.value.canRetryPortfolioUpload) {
+                        context.sendEffect(MyPageEffect.PortfolioSelectionRequested)
+                    }
                 }
 
                 is MyPageIntent.Portfolio.SelectPortfolioFile -> {
@@ -90,10 +98,6 @@ class MyPageViewModel
 
                 MyPageIntent.Portfolio.ClickPortfolioDelete -> {
                     portfolio.requestPortfolioDelete()
-                }
-
-                MyPageIntent.Portfolio.ClickPortfolioReupload -> {
-                    portfolio.requestPortfolioReupload()
                 }
 
                 MyPageIntent.Portfolio.ClickUploadFailureInfo -> {
@@ -162,11 +166,6 @@ class MyPageViewModel
 
         private fun confirmModal() {
             when (state.value.modalType) {
-                MyPageModalType.PortfolioReupload -> {
-                    context.dispatch(MyPageMutation.ModalClosed)
-                    context.sendEffect(MyPageEffect.PortfolioSelectionRequested)
-                }
-
                 MyPageModalType.PortfolioDelete -> {
                     portfolio.deletePortfolio()
                 }
