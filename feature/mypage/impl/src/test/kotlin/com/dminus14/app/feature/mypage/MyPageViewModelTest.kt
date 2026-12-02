@@ -302,6 +302,9 @@ class MyPageViewModelTest {
             viewModel.onIntent(MyPageIntent.Load)
             advanceUntilIdle()
 
+            val effect = async(start = CoroutineStart.UNDISPATCHED) { viewModel.effect.first() }
+            viewModel.onIntent(MyPageIntent.Portfolio.ClickUploadRetry)
+            assertEquals(MyPageEffect.PortfolioSelectionRequested, effect.await())
             viewModel.onIntent(MyPageIntent.Portfolio.SelectPortfolioFile("content://sample"))
             advanceUntilIdle()
 
@@ -447,23 +450,29 @@ class MyPageViewModelTest {
         }
 
     @Test
-    fun `이번 달 교체 기회가 없으면 파일 선택 대신 차단 모달을 발행한다`() =
+    fun `등록된 포트폴리오가 있으면 업로드 요청과 파일 선택 결과를 무시한다`() =
         runViewModelTest {
-            val overview = overviewWith(portfolio = null, isReplaceAvailable = false)
-            val repository = FakePortfolioRepository(overview = overview)
-            val viewModel = createViewModel(portfolioRepository = repository)
+            val repository =
+                FakePortfolioRepository(
+                    overview = overviewWith(samplePortfolio(PortfolioStatus.READY)),
+                )
+            val reader = FakePortfolioFileReader()
+            val viewModel =
+                createViewModel(portfolioRepository = repository, portfolioFileReader = reader)
             val effects = mutableListOf<MyPageEffect>()
             val effectJob = launch { viewModel.effect.collect(effects::add) }
             viewModel.onIntent(MyPageIntent.Load)
             advanceUntilIdle()
 
-            viewModel.onIntent(MyPageIntent.Portfolio.ClickPortfolioReupload)
+            viewModel.onIntent(MyPageIntent.Portfolio.ClickUpload)
+            viewModel.onIntent(MyPageIntent.Portfolio.ClickUploadRetry)
+            viewModel.onIntent(MyPageIntent.Portfolio.SelectPortfolioFile("content://sample"))
+            advanceUntilIdle()
 
-            assertEquals(
-                MyPageModalType.PortfolioReuploadUnavailable,
-                viewModel.state.value.modalType,
-            )
             assertTrue(effects.none { it is MyPageEffect.PortfolioSelectionRequested })
+            assertEquals(0, reader.readCallCount)
+            assertEquals(0, repository.uploadCallCount)
+            assertTrue(viewModel.state.value.portfolioState is MyPagePortfolioState.Uploaded)
             effectJob.cancel()
         }
 
@@ -522,6 +531,7 @@ class MyPageViewModelTest {
             advanceUntilIdle()
 
             assertEquals(null, viewModel.state.value.modalType)
+            assertTrue(viewModel.state.value.portfolioState is MyPagePortfolioState.Uploaded)
             assertTrue(effects.any { it is MyPageEffect.ShowToast })
             effectJob.cancel()
         }
@@ -643,8 +653,19 @@ class MyPageViewModelTest {
             )
 
             viewModel.onIntent(MyPageIntent.Portfolio.ClickPortfolioDelete)
+            viewModel.onIntent(MyPageIntent.CloseModal)
+            assertTrue(viewModel.state.value.portfolioState is MyPagePortfolioState.Uploaded)
+            assertTrue(portfolioRepository.deletedPortfolioIds.isEmpty())
+
+            viewModel.onIntent(MyPageIntent.Portfolio.ClickPortfolioDelete)
+            portfolioRepository.overview = overviewWith(portfolio = null)
             viewModel.onIntent(MyPageIntent.ConfirmModal)
             advanceUntilIdle()
+
+            assertEquals(MyPagePortfolioState.Empty, viewModel.state.value.portfolioState)
+            val effect = async(start = CoroutineStart.UNDISPATCHED) { viewModel.effect.first() }
+            viewModel.onIntent(MyPageIntent.Portfolio.ClickUpload)
+            assertEquals(MyPageEffect.PortfolioSelectionRequested, effect.await())
 
             val updatedReport =
                 viewModel.state.value.reports
@@ -888,7 +909,7 @@ class MyPageViewModelTest {
     }
 
     private class FakePortfolioRepository(
-        private val overview: PortfolioOverview = PortfolioOverview(null, true, null, true, null),
+        var overview: PortfolioOverview = PortfolioOverview(null, true, null, true, null),
         private val uploadResult: Result<PortfolioUploadResult> = uploadAcceptedDefault(),
         private val uploadDeferred: CompletableDeferred<Result<PortfolioUploadResult>>? = null,
         private val statusResults: MutableList<Result<PortfolioUploadResult>> = mutableListOf(),
@@ -1011,7 +1032,13 @@ class MyPageViewModelTest {
                 pageCount = 3,
             ),
     ) : PortfolioFileReader {
-        override suspend fun read(uri: String): PortfolioFileResult = result
+        var readCallCount = 0
+            private set
+
+        override suspend fun read(uri: String): PortfolioFileResult {
+            readCallCount += 1
+            return result
+        }
 
         override suspend fun clearCache() = Unit
     }

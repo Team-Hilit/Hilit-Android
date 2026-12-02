@@ -50,14 +50,21 @@ internal class MyPagePortfolioHandler(
     }
 
     fun selectPortfolioFile(uri: String) {
-        if (context.state.value.portfolioState is MyPagePortfolioState.Uploading) return
+        val selectionState = context.state.value
+        if (!selectionState.canUploadPortfolio && !selectionState.canRetryPortfolioUpload) return
+        val previousState = selectionState.portfolioState
+
         fileReadJob?.cancel()
         val version = ++fileReadVersion
-        val previousState = context.state.value.portfolioState
         fileReadJob =
             context.launch {
                 val result = portfolioFileReader.read(uri)
-                if (version != fileReadVersion || !isActive) {
+                val current = context.state.value
+                val canUseResult =
+                    !current.isInitialLoading &&
+                        current.portfolioState == previousState &&
+                        current.portfolioId == selectionState.portfolioId
+                if (version != fileReadVersion || !isActive || !canUseResult) {
                     if (result is PortfolioFileResult.Valid) result.file.delete()
                     return@launch
                 }
@@ -85,9 +92,8 @@ internal class MyPagePortfolioHandler(
         previousState: MyPagePortfolioState,
     ) {
         pendingTempFile = file
-        val previousPortfolio = (previousState as? MyPagePortfolioState.Uploaded)?.portfolio
         val failedPortfolioId = (previousState as? MyPagePortfolioState.Failed)?.portfolioId
-        context.dispatch(MyPageMutation.UploadStarted(fileName, previousPortfolio))
+        context.dispatch(MyPageMutation.UploadStarted(fileName))
 
         uploadJob =
             context.launch {
@@ -193,7 +199,8 @@ internal class MyPagePortfolioHandler(
             uploadJob = null
             pendingTempFile?.delete()
             pendingTempFile = null
-            revertToPreviousOrEmpty(uploading.previousPortfolio)
+            context.dispatch(MyPageMutation.UploadReverted)
+            context.launch { refreshOverviewSilently() }
             return
         }
 
@@ -233,18 +240,14 @@ internal class MyPagePortfolioHandler(
                     pollingJob = null
                     context.dispatch(MyPageMutation.SubmissionFinished)
                     if (deleteError == null) {
-                        revertToPreviousOrEmpty(uploading.previousPortfolio)
+                        context.dispatch(MyPageMutation.PortfolioDeleted)
+                        refreshOverviewSilently()
                     } else {
                         context.handleMyPageError(deleteError)
                     }
                 }
             }
         }
-    }
-
-    private fun revertToPreviousOrEmpty(previousPortfolio: MyPagePortfolioUiModel?) {
-        context.dispatch(MyPageMutation.UploadReverted(previousPortfolio))
-        context.launch { refreshOverviewSilently() }
     }
 
     fun requestPortfolioDelete() {
@@ -286,16 +289,6 @@ internal class MyPagePortfolioHandler(
             } else {
                 context.handleMyPageError(error)
             }
-        }
-    }
-
-    fun requestPortfolioReupload() {
-        if (!context.state.value.isPortfolioReplaceAvailable) {
-            context.dispatch(
-                MyPageMutation.ModalOpened(MyPageModalType.PortfolioReuploadUnavailable),
-            )
-        } else {
-            context.dispatch(MyPageMutation.ModalOpened(MyPageModalType.PortfolioReupload))
         }
     }
 }

@@ -31,8 +31,6 @@ sealed interface MyPageIntent : MviIntent {
         data object DismissUploadFailureTooltip : Portfolio
 
         data object ClickPortfolioDelete : Portfolio
-
-        data object ClickPortfolioReupload : Portfolio
     }
 
     sealed interface Account : MyPageIntent {
@@ -81,7 +79,15 @@ data class MyPageState(
     val reports: List<MyPageReportUiModel> = emptyList(),
     val expandedReportIds: Set<String> = emptySet(),
     val modalType: MyPageModalType? = null,
-) : MviState
+) : MviState {
+    internal val canUploadPortfolio: Boolean
+        get() =
+            !isInitialLoading && portfolioState == MyPagePortfolioState.Empty &&
+                portfolioId == null
+
+    internal val canRetryPortfolioUpload: Boolean
+        get() = !isInitialLoading && portfolioState is MyPagePortfolioState.Failed
+}
 
 @Immutable
 data class MyPageProfileUiModel(
@@ -116,7 +122,6 @@ sealed interface MyPagePortfolioState {
         val fileName: String,
         val progress: Float = 0f,
         val portfolioId: String? = null,
-        val previousPortfolio: MyPagePortfolioUiModel? = null,
     ) : MyPagePortfolioState
 
     /** 이번 화면에서 방금 업로드를 끝낸 경우에만 노출한다. 재진입하면 [Uploaded]로 바뀐다. */
@@ -200,14 +205,10 @@ sealed interface MyPageEffect : MviEffect {
 }
 
 enum class MyPageModalType {
-    PortfolioReupload,
     PortfolioDelete,
 
     /** 진행 중인 면접이 현재 포트폴리오를 참조할 때 표시한다. */
     PortfolioDeleteUnavailable,
-
-    /** 이번 달 포트폴리오 교체 기회를 모두 사용했을 때 표시한다. */
-    PortfolioReuploadUnavailable,
 
     /** 접수 취소 시도 중 서버 처리가 먼저 끝난 경우 표시한다. */
     UploadAlreadyCompleted,
